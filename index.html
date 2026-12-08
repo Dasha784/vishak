@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vishak — гардероб</title>
+<meta name="claude:search" content="Цифровий гардероб: усі твої речі висять на одній довгій штанзі, розділеній бирками-розділювачами за видами, а чіпси зверху швидко прокручують штангу до потрібного розділу. Окремо — альбом образів, де перша картка створює новий образ у редакторі з дошкою та підбором речей. Можна завантажувати фото одягу з прибиранням фону і створювати свої види одягу.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+/* VOICE: тиха шафа-шоурум, річ головна, інтерфейс не заважає
+   IDEA: одна довга штанга в гардеробній з круглими розділювачами розмірів, як у магазині
+   PICTURE: штанга на весь екран; чіпс — і штанга проїжджає до розділу з інерцією
+   COLOUR+TYPE: теплий світло-сірий, графіт, червона бирка-акцент; Archivo широкий для лого
+   LAYOUT: Гардероб = тільки штанга; Образи = альбом карток, перша — «+ Новий образ» → редактор */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#121212);--ink:light-dark(#151515,#ecebe7);--mute:light-dark(#87857f,#8d8c87);--line:light-dark(#dcdbd5,#2c2c2c);--card:light-dark(#fff,#1c1c1c);--red:#d8321f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+.btn{height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;white-space:nowrap}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn:disabled{opacity:.35;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px max(4vw,16px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-variation-settings:"wdth" 125;font-size:22px;letter-spacing:-.03em}
+.logo svg{width:30px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;gap:4px;height:46px;background:var(--card);border:1px solid var(--line);border-radius:23px;padding:3px}#addTop{justify-self:end;height:46px;border-radius:23px}
+.tabs button{height:38px;padding:0 18px;border-radius:19px;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){.logo span{display:none}header{gap:8px}#addTop{padding:0 14px}.tabs button{padding:0 12px}}
+</style>
+<header>
+  <div class="logo"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M15 9V7c0-2 3-2 3-4.5S16.5 0.5 15 0.5 12 2 12 3.2"/><path d="M2 20.5L15 9l13 11.5z"/></svg><span>vishak</span></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tWard" aria-selected="true">Гардероб</button><button role="tab" id="tLooks" aria-selected="false">Образи <b id="lc"></b></button></div>
+  <button class="btn dark" id="addTop">+ Річ</button>
+</header>
+
+<style>
+.chips{position:sticky;top:70px;z-index:20;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px max(4vw,16px) 8px;scroll-behavior:smooth}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .25s,color .25s}
+.chip small{color:var(--mute);font-size:12px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.chip[aria-pressed=true] small{color:inherit;opacity:.6}
+.chip.add{border-style:dashed;color:var(--mute)}
+body{display:flex;flex-direction:column;min-height:100dvh}#ward{flex:1;display:flex;flex-direction:column;padding:4px 0 20px}#ward .track{flex:1;display:flex;align-items:center}
+.track{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.rack{position:relative;display:flex;align-items:flex-start;min-width:max-content;padding:0 max(4vw,16px) 30px;min-height:calc(var(--k,1) * 400px + 40px)}
+.bar{position:absolute;top:22px;left:0;right:0;height:9px;border-radius:9px;background:linear-gradient(#fdfdfd,#b9b9b6 45%,#8d8d8a 55%,#d9d9d6);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.sec{display:flex;align-items:flex-start;padding-right:30px}
+.dv{position:relative;flex:none;width:86px;margin-right:calc(var(--k,1) * 20px);padding-top:12px;text-align:center;transform-origin:50% 22px;animation:sway 6s ease-in-out infinite}
+.dv i{display:block;width:2px;height:22px;margin:0 auto;background:var(--mute)}
+.dv b{display:grid;place-items:center;width:86px;height:86px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.15;padding:10px;font-weight:700;box-shadow:0 10px 18px rgba(0,0,0,.18);position:relative}
+.dv b::before{content:"";position:absolute;top:9px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--bg)}
+.dv small{display:block;margin-top:6px;color:var(--mute);font-size:12px}
+.item{position:relative;margin:0 calc(var(--k,1) * -24px);padding-top:6px;transform-origin:50% 22px;animation:sway 5s ease-in-out infinite;animation-delay:calc(var(--i) * -.7s);cursor:pointer;outline:none;transition:transform .35s cubic-bezier(.3,.7,.3,1)}
+.item:hover,.item:focus-visible{animation:swing 1.3s cubic-bezier(.3,.6,.3,1) both;z-index:5}
+.hook{display:block;width:34px;height:44px;margin:0 auto -14px;position:relative;z-index:2}
+.hook path{fill:none;stroke:light-dark(#6d6d6a,#a9a9a5);stroke-width:2.2;stroke-linecap:round}
+.item img{display:block;height:var(--h);width:auto;max-width:calc(var(--k,1) * 340px);object-fit:contain;filter:drop-shadow(0 16px 14px rgba(0,0,0,.18));-webkit-user-drag:none;user-select:none;transition:filter .25s}
+.ghost{flex:none;width:150px;margin-left:4px;padding-top:6px;text-align:center;color:var(--mute)}
+.ghost svg{width:34px;height:44px;margin-bottom:-14px;display:block;margin-inline:auto}
+.ghost button{width:150px;height:calc(var(--k,1) * 240px);border:1.5px dashed var(--line);border-radius:18px;font-size:13px;color:var(--mute);padding:10px}
+.ghost button:hover{border-color:var(--mute);color:var(--ink)}
+/* fast glide */
+.rack.fast .item,.rack.fast .dv{transform:rotate(calc(var(--dir) * -7deg))}
+.rack.fast .item img{filter:blur(3px) drop-shadow(0 16px 14px rgba(0,0,0,.12))}
+.rack.settle .item,.rack.settle .dv{animation:settle 1.4s cubic-bezier(.3,.6,.3,1) both}
+@keyframes sway{0%,100%{rotate:-.6deg}50%{rotate:.6deg}}
+@keyframes swing{0%{rotate:0}20%{rotate:-5deg}42%{rotate:3.4deg}62%{rotate:-1.8deg}80%{rotate:.8deg}100%{rotate:0}}
+@keyframes settle{0%{rotate:calc(var(--dir) * 9deg)}30%{rotate:calc(var(--dir) * -4deg)}55%{rotate:calc(var(--dir) * 2deg)}80%{rotate:calc(var(--dir) * -.7deg)}100%{rotate:0}}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 max(4vw,16px);color:var(--mute);font-size:13px;flex-wrap:wrap}
+.foot .ar{display:flex;gap:6px}.foot .ar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.welcome{margin:4px max(4vw,16px) 14px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.welcome b{display:block;font-size:17px}.welcome span{color:var(--mute);font-size:14px}
+</style>
+<nav class="chips" id="chips" aria-label="Види одягу"></nav>
+<main id="ward">
+  <div class="welcome" id="welcome" hidden><div><b>Шафа поки порожня</b><span>Сфотографуй річ на однотонному фоні — ми приберемо фон і повісимо її на штангу.</span></div><button class="btn dark" data-up>Повісити першу річ</button></div>
+  <div class="track" id="track"><div class="rack" id="rack"></div></div>
+  <div class="foot"><span id="sum"></span><div class="ar"><button id="rl" aria-label="Гортати вліво">←</button><button id="rr" aria-label="Гортати вправо">→</button></div></div>
+</main>
+
+<style>
+#looks{padding:16px max(4vw,16px) 48px}
+#looks h1{margin:0;font-size:clamp(26px,3vw,34px);font-weight:900;font-variation-settings:"wdth" 115;letter-spacing:-.02em}
+#looks>p{color:var(--mute);margin:2px 0 18px}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}@media(max-width:520px){.album{grid-template-columns:1fr 1fr;gap:10px}.card b{font-size:14px}}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.08)}
+.card b{display:block;margin:10px 4px 0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{display:block;color:var(--mute);font-size:12px;margin:0 4px 2px}
+.card.new{display:grid;place-items:center;border:1.5px dashed var(--line);background:transparent;min-height:100%;aspect-ratio:auto;color:var(--mute)}
+.card.new:hover{border-color:var(--ink);color:var(--ink)}
+.card.new .plus{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:30px;margin:0 auto 10px}
+.card.new span{display:block;text-align:center;font-size:15px;font-weight:600}
+.board{position:relative;aspect-ratio:3/4;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,light-dark(#fafaf8,#232323),light-dark(#ecebe6,#171717))}
+.board .s{position:absolute;display:grid;place-items:center}
+.board .s img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.2))}
+.s.top{left:4%;top:3%;width:52%;height:36%;z-index:1}
+.s.outer{right:2%;top:1%;width:58%;height:40%;z-index:2}
+.board.solo .s.top,.board.solo .s.outer{left:18%;right:auto;width:64%;height:40%;top:1%}
+.s.bottom{left:24%;top:40%;width:52%;height:42%;z-index:1}
+.s.shoes{left:22%;bottom:1%;width:42%;height:16%;z-index:2}
+.s.acc{right:3%;bottom:4%;width:26%;height:22%;z-index:3}
+.board:not(.full) .s.bottom,.board:not(.full) .s.shoes{display:none}
+.board.mini:not(.full) .s.top,.board.mini:not(.full) .s.outer{height:72%;top:10%}
+.board.mini.solo:not(.full) .s.top,.board.mini.solo:not(.full) .s.outer{height:80%;top:8%}
+.slot{border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);font-size:12px;width:100%;height:100%}
+.slot.cur,.s.cur img{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
+.board .s button.x{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
+.board.mini{pointer-events:none}
+</style>
+<section id="looks" hidden aria-label="Образи">
+  <h1>Мої образи</h1><p id="lsub"></p>
+  <div class="album" id="album"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 60%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .3s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.15);transform:translateY(16px);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ov.on .sheet{transform:none}
+#upOv{z-index:60}
+.big{height:min(40vh,340px);display:grid;place-items:center;position:relative}
+.big img{max-height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.2))}
+.tag{position:absolute;right:6px;top:0;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:16px 8px 8px;border-radius:4px 4px 8px 8px;writing-mode:vertical-rl;animation:tg 1.6s ease-out both}
+.tag::before{content:"";position:absolute;top:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--card)}
+@keyframes tg{0%{rotate:14deg}35%{rotate:-6deg}65%{rotate:3deg}100%{rotate:0}}
+.sheet h3{margin:14px 0 2px;font-size:20px;font-weight:800;font-variation-settings:"wdth" 115;text-align:center}
+.sub{color:var(--mute);font-size:14px;text-align:center;margin:0}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .btn{flex:1}
+.nav2{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.nav2 .btn:nth-child(2){flex:1}
+label.f{display:block;font-size:13px;color:var(--mute);margin-top:12px}
+.f input,.f select{display:block;width:100%;height:46px;margin-top:4px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.f input[type=range]{padding:0;height:30px;accent-color:var(--ink);background:none;border:0}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;border:1.5px dashed var(--line);border-radius:18px;padding:34px 16px;color:var(--mute);cursor:pointer}
+.drop.hov{border-color:var(--ink);color:var(--ink)}.drop b{color:var(--ink)}
+.prev{height:260px;border-radius:16px;display:grid;place-items:center;background:repeating-conic-gradient(light-dark(#eee,#252525) 0 25%,transparent 0 50%) 0 0/18px 18px}
+.prev canvas{max-width:100%;max-height:250px;width:auto;height:auto}
+.chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px}.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.q{font-size:12px;color:var(--mute);text-align:center;margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:14px;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+/* look editor */
+.edbox{width:min(1040px,100%);height:min(720px,calc(100dvh - 32px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 30px 60px rgba(0,0,0,.15);overflow:hidden;transform:translateY(16px);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ov.on .edbox{transform:none}
+.edh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.edh h2{margin:0;font-size:18px;font-weight:800;font-variation-settings:"wdth" 112;margin-right:auto}
+.edb{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:18px;overflow:auto}
+.edb .board{width:100%;max-height:100%}
+.stabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.stabs button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.stabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stabs button i{font-style:normal;color:var(--red);margin-left:4px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:14px;align-content:start}
+.pk{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:14px;background:var(--bg);display:grid;place-items:center;padding:8px}
+.pk img{max-width:100%;max-height:100%;object-fit:contain}
+.pk[aria-pressed=true]{border:2px solid var(--ink)}
+.pk[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;display:grid;place-items:center}
+.pk.none{color:var(--mute);font-size:13px;border-style:dashed}
+.pk small{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.pempty{color:var(--mute);font-size:14px;margin-top:20px}
+.edf{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.edf input{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+@media(max-width:760px){.ov.edov{padding:0}.edbox{height:100dvh;border-radius:0;border:0}.edb{grid-template-columns:1fr;gap:14px}.edb .board{max-width:300px;margin:0 auto}.edf .btn{flex:1}.edf input{flex-basis:100%}}
+</style>
+<div class="ov" id="itemOv" role="dialog" aria-modal="true" aria-labelledby="iName">
+  <div class="sheet">
+    <div class="big"><img id="iImg" alt=""><span class="tag" id="iTag"></span></div>
+    <h3 id="iName"></h3><p class="sub" id="iCat"></p>
+    <div class="acts"><button class="btn" id="iDel">Видалити</button><button class="btn dark" id="iLook">Створити образ з нею</button></div>
+    <div class="nav2"><button class="btn" id="iPrev" aria-label="Попередня">←</button><button class="btn" id="iClose">Закрити</button><button class="btn" id="iNext" aria-label="Наступна">→</button></div>
+  </div>
+</div>
+
+<div class="ov edov" id="edOv" role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="edbox">
+    <div class="edh"><h2 id="edT">Новий образ</h2><button class="btn" id="edRnd" style="height:38px;font-size:13px">↻ Випадковий</button><button class="btn" id="edX" style="width:44px;padding:0" aria-label="Закрити">✕</button></div>
+    <div class="edb"><div id="edBoard"></div><div><div class="stabs" id="stabs"></div><div class="pick" id="pick"></div></div></div>
+    <div class="edf"><input id="edName" placeholder="Назва, напр. «пари в п'ятницю»" maxlength="40"><button class="btn" id="edDel">Видалити</button><button class="btn dark" id="edSave">Зберегти в альбом</button></div>
+  </div>
+</div>
+
+<div class="ov" id="upOv" role="dialog" aria-modal="true" aria-labelledby="upH">
+  <div class="sheet">
+    <h3 id="upH" style="margin-top:0">Нова річ</h3>
+    <div id="step1">
+      <label class="drop" id="drop" tabindex="0"><b>Обери фото або перетягни сюди</b>Можна кілька одразу · краще на однотонному фоні<input type="file" id="file" accept="image/*" multiple hidden></label>
+      <div class="acts"><button class="btn" id="upCancel">Скасувати</button></div>
+    </div>
+    <div id="step2" hidden>
+      <div class="prev"><canvas id="cv"></canvas></div>
+      <p class="q" id="queue"></p>
+      <label class="chk"><input type="checkbox" id="bg" checked>Прибрати однотонний фон</label>
+      <label class="f" id="tolWrap">Чутливість <input type="range" id="tol" min="10" max="90" value="28"></label>
+      <label class="f">Назва <input id="nName" maxlength="40"></label>
+      <label class="f">Вид одягу <select id="nCat"></select></label>
+      <div id="newCat" hidden>
+        <label class="f">Назва свого виду <input id="ncName" placeholder="напр. Сорочки, Шорти, Кепки" maxlength="24"></label>
+        <label class="f">Де носиться в образі <select id="ncSlot"><option value="top">Верх</option><option value="outer">Верхній шар</option><option value="bottom">Низ</option><option value="shoes">Взуття</option><option value="acc">Аксесуар</option></select></label>
+      </div>
+      <div class="acts"><button class="btn" id="upSkip">Пропустити</button><button class="btn dark" id="upSave">Повісити на штангу</button></div>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SLOTS={outer:"Верхній шар",top:"Верх",bottom:"Низ",shoes:"Взуття",acc:"Аксесуар"};
+const H={top:250,outer:330,bottom:380,shoes:150,acc:150};
+const BASE=[{id:"tee",n:"Футболки",slot:"top"},{id:"hoodie",n:"Худі",slot:"outer"},{id:"pants",n:"Штани",slot:"bottom"},{id:"shoes",n:"Взуття",slot:"shoes"},{id:"acc",n:"Аксесуари",slot:"acc"}];
+let S={items:[],cats:[],looks:[]},persist=true,shown=[],cur=-1,active="all";
+let db=null;
+const idb=()=>new Promise(r=>{try{const q=indexedDB.open("vishak2",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const kget=k=>new Promise(r=>{if(!db)return r(undefined);try{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(undefined)}});
+const save=()=>{if(!db||!persist)return;try{const s=db.transaction("kv","readwrite").objectStore("kv");s.put(S.items,"items");s.put(S.cats,"cats");s.put(S.looks,"looks")}catch(e){}};
+const cats=()=>[...BASE,...S.cats];
+const catOf=id=>cats().find(c=>c.id===id)||BASE[0];
+const byId=id=>S.items.find(x=>x.id===id);
+const ofCat=id=>S.items.filter(x=>x.cat===id);
+const ofSlot=s=>S.items.filter(x=>catOf(x.cat).slot===s);
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1900)}
+const hook='<svg class="hook" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 30V22c0-5 6-5 6-10s-3-8-6-8-6 3-6 6"/><path d="M3 42L17 30 31 42"/></svg>';
+const track=$("track"),rack=$("rack");
+let k=1;const fit=()=>{const w=innerWidth,top=$("track").getBoundingClientRect().top+scrollY,avail=innerHeight-top-80;const kw=w<520?w/400:innerHeight>w?w/480:w/560;k=Math.max(.62,Math.min(kw,2.1,(avail-40)/400));rack.style.setProperty("--k",k)};
+
+/* ---------- wardrobe ---------- */
+function renderChips(){
+  $("chips").innerHTML=`<button class="chip" data-c="all" aria-pressed="${active==="all"}">Усі <small>${S.items.length}</small></button>`+
+    cats().map(c=>`<button class="chip" data-c="${esc(c.id)}" aria-pressed="${active===c.id}">${esc(c.n)} <small>${ofCat(c.id).length}</small></button>`).join("")+
+    '<button class="chip add" id="chipAdd">+ Свій вид</button>';
+}
+function renderRack(){
+  fit();shown=[];let n=0;
+  rack.innerHTML='<div class="bar"></div>'+cats().map(c=>{
+    const its=ofCat(c.id);
+    const body=its.map(x=>{shown.push(x);const i=shown.length-1;return `<div class="item" tabindex="0" role="button" aria-label="${esc(x.n)}" data-i="${i}" style="--i:${n++};--h:${Math.round(H[c.slot]*k)}px">${hook}<img src="${esc(x.src)}" alt="${esc(x.n)}" draggable="false" loading="lazy"></div>`}).join("");
+    const ghost=`<div class="ghost">${hook}<button data-up="${esc(c.id)}">+ ${its.length?"Ще":"Додати"} ${esc(c.n.toLowerCase())}</button></div>`;
+    return `<div class="sec" data-c="${esc(c.id)}"><div class="dv"><i></i><b>${esc(c.n)}</b><small>${its.length}</small></div>${body}${ghost}</div>`;
+  }).join("");
+  $("welcome").hidden=S.items.length>0;
+  $("sum").textContent=S.items.length?`${S.items.length} ${plural(S.items.length,["річ","речі","речей"])} на штанзі · ${cats().length} ${plural(cats().length,["вид","види","видів"])}`:"Штанга чекає на перші речі";
+}
+const plural=(n,f)=>f[n%10==1&&n%100!=11?0:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?1:2];
+const secOf=id=>rack.querySelector(`.sec[data-c="${CSS.escape(id)}"]`);
+let gliding=0;
+function glide(to){
+  to=Math.max(0,Math.min(to,track.scrollWidth-track.clientWidth));
+  const from=track.scrollLeft,d=to-from;if(Math.abs(d)<4)return settle(1);
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches){track.scrollLeft=to;return}
+  const dur=Math.min(1150,420+Math.abs(d)*.28),t0=performance.now(),dir=Math.sign(d);
+  rack.style.setProperty("--dir",dir);rack.classList.remove("settle");rack.classList.add("fast");gliding++;
+  const ease=t=>t<.5?8*t**4:1-((-2*t+2)**4)/2;
+  const tick=now=>{const t=Math.min(1,(now-t0)/dur);track.scrollLeft=from+d*ease(t);
+    if(t>.72)rack.classList.remove("fast");
+    if(t<1)requestAnimationFrame(tick);else{gliding--;settle(dir)}};
+  requestAnimationFrame(tick);
+}
+function settle(dir){rack.style.setProperty("--dir",dir||1);rack.classList.remove("settle");void rack.offsetWidth;rack.classList.add("settle");clearTimeout(settle.t);settle.t=setTimeout(()=>rack.classList.remove("settle"),1450)}
+function goTo(id){active=id;markChip();if(id==="all")return glide(0);const s=secOf(id);if(s)glide(s.offsetLeft-parseFloat(getComputedStyle(rack).paddingLeft)+4)}
+function markChip(){for(const b of $("chips").querySelectorAll(".chip[data-c]")){const on=b.dataset.c===active;b.setAttribute("aria-pressed",on);if(on)b.scrollIntoView({inline:"nearest",block:"nearest"})}}
+track.addEventListener("scroll",()=>{if(gliding)return;const x=track.scrollLeft+track.clientWidth*.3;let a=track.scrollLeft<20?"all":null;
+  if(!a)for(const s of rack.querySelectorAll(".sec"))if(s.offsetLeft<=x)a=s.dataset.c;
+  if(a&&a!==active){active=a;markChip()}},{passive:true});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;if(b.id==="chipAdd")return openUp("__new");if($("ward").hidden)tab(false);goTo(b.dataset.c)});
+$("rl").onclick=()=>glide(track.scrollLeft-track.clientWidth*.8);$("rr").onclick=()=>glide(track.scrollLeft+track.clientWidth*.8);
+/* drag to scroll on desktop */
+let drag=null;track.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;drag={x:e.clientX,s:track.scrollLeft,m:0}});
+addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.m=1;track.scrollLeft=drag.s-dx});
+addEventListener("pointerup",()=>{setTimeout(()=>drag=null,0)});
+
+/* item sheet */
+function openItem(i){cur=i;const x=shown[i],c=catOf(x.cat);
+  $("iImg").src=x.src;$("iImg").alt=x.n;$("iName").textContent=x.n;$("iCat").textContent=`${c.n} · ${SLOTS[c.slot]}`;$("iTag").textContent=c.n;
+  $("itemOv").classList.add("on");$("iLook").focus({preventScroll:true})}
+const closeItem=()=>{$("itemOv").classList.remove("on");cur=-1};
+rack.addEventListener("click",e=>{if(drag&&drag.m)return;const up=e.target.closest("[data-up]");if(up)return openUp(up.dataset.up);const it=e.target.closest(".item");if(it)openItem(+it.dataset.i)});
+rack.addEventListener("keydown",e=>{const it=e.target.closest(".item");if(it&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openItem(+it.dataset.i)}});
+$("iLook").onclick=()=>{const x=shown[cur];closeItem();openEd(-1,{[catOf(x.cat).slot]:x.id})};
+$("iDel").onclick=()=>{const x=shown[cur];S.items=S.items.filter(y=>y.id!==x.id);for(const l of S.looks)for(const s in l.look)if(l.look[s]===x.id)delete l.look[s];
+  save();closeItem();renderAll();toast("Річ знято зі штанги")};
+$("iClose").onclick=closeItem;$("itemOv").onclick=e=>{if(e.target.id==="itemOv")closeItem()};
+const stepItem=d=>{if(cur<0)return;openItem((cur+d+shown.length)%shown.length)};
+$("iPrev").onclick=()=>stepItem(-1);$("iNext").onclick=()=>stepItem(1);
+
+/* ---------- looks album ---------- */
+function boardHTML(L,o={}){
+  const ids=Object.fromEntries(Object.entries(L||{}).filter(([,v])=>byId(v)));
+  const solo=!(ids.top&&ids.outer),full=o.edit||ids.bottom||ids.shoes;
+  return `<div class="board${solo?" solo":""}${o.mini?" mini":""}${full?" full":""}">`+Object.keys(SLOTS).map(s=>{
+    const it=ids[s]&&byId(ids[s]),c=o.cur===s?" cur":"";
+    if(it)return `<div class="s ${s}${c}"><img src="${esc(it.src)}" alt="${esc(it.n)}">${o.edit?`<button class="x" data-slot="${s}" aria-label="${SLOTS[s]}: ${esc(it.n)}"></button>`:""}</div>`;
+    if(solo&&((s==="top"&&ids.outer)||(s==="outer"&&ids.top)))return "";
+    return o.edit?`<div class="s ${s}"><button class="slot${c}" data-slot="${s}">+ ${SLOTS[s]}</button></div>`:"";
+  }).join("")+"</div>";
+}
+function renderAlbum(){
+  $("lc").textContent=S.looks.length||"";
+  $("lsub").textContent=S.looks.length?`${S.looks.length} ${plural(S.looks.length,["образ","образи","образів"])} · натисни, щоб відкрити й змінити`:"Тут живуть твої готові образи. Почни з першого.";
+  $("album").innerHTML=`<button class="card new" id="newLook"><div><div class="plus">+</div><span>Новий образ</span></div></button>`+
+    S.looks.map((l,i)=>`<button class="card" data-l="${i}">${boardHTML(l.look,{mini:1})}<b>${esc(l.n)}</b><small>${esc(l.d)}</small></button>`).join("");
+}
+$("album").addEventListener("click",e=>{if(e.target.closest("#newLook"))return openEd(-1,{});const c=e.target.closest("[data-l]");if(c)openEd(+c.dataset.l)});
+
+/* ---------- look editor ---------- */
+let ed={i:-1,look:{},slot:"outer"};
+function openEd(i,seed){ed={i,look:i>=0?{...S.looks[i].look}:{...seed},slot:"outer"};
+  const first=Object.keys(SLOTS).find(s=>!ed.look[s]&&ofSlot(s).length);ed.slot=seed&&Object.keys(seed)[0]?(first||"top"):(first||"outer");
+  $("edT").textContent=i>=0?"Редагування образу":"Новий образ";$("edName").value=i>=0?S.looks[i].n:"";$("edDel").hidden=i<0;
+  renderEd();$("edOv").classList.add("on")}
+const closeEd=()=>$("edOv").classList.remove("on");
+function renderEd(){
+  $("edBoard").innerHTML=boardHTML(ed.look,{edit:1,cur:ed.slot});
+  $("stabs").innerHTML=Object.entries(SLOTS).map(([s,n])=>`<button data-s="${s}" aria-pressed="${ed.slot===s}">${n}${ed.look[s]?"<i>●</i>":""}</button>`).join("");
+  const list=ofSlot(ed.slot);
+  $("pick").innerHTML=list.length?`<button class="pk none" data-p="" aria-pressed="${!ed.look[ed.slot]}">Нічого</button>`+list.map(x=>`<button class="pk" data-p="${esc(x.id)}" aria-pressed="${ed.look[ed.slot]===x.id}"><img src="${esc(x.src)}" alt=""><small>${esc(x.n)}</small></button>`).join(""):
+    `<p class="pempty">Для слоту «${SLOTS[ed.slot]}» поки немає речей.</p><button class="btn dark" data-up="${esc((cats().find(c=>c.slot===ed.slot)||BASE[0]).id)}">+ Додати річ</button>`;
+  $("edSave").disabled=!Object.values(ed.look).some(byId);
+}
+$("stabs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){ed.slot=b.dataset.s;renderEd()}});
+$("edBoard").addEventListener("click",e=>{const b=e.target.closest("[data-slot]");if(b){ed.slot=b.dataset.slot;renderEd()}});
+$("pick").addEventListener("click",e=>{const up=e.target.closest("[data-up]");if(up)return openUp(up.dataset.up);const b=e.target.closest("[data-p]");if(!b)return;
+  if(b.dataset.p)ed.look[ed.slot]=b.dataset.p;else delete ed.look[ed.slot];
+  const nx=Object.keys(SLOTS).find(s=>!ed.look[s]&&ofSlot(s).length&&s!==ed.slot);if(b.dataset.p&&nx&&!["acc"].includes(ed.slot))ed.slot=nx;renderEd()});
+$("edRnd").onclick=()=>{const L={};for(const s of Object.keys(SLOTS)){const c=ofSlot(s);if(c.length&&(s!=="acc"||Math.random()<.5))L[s]=c[Math.floor(Math.random()*c.length)].id}
+  if(L.top&&L.outer&&Math.random()<.35)delete L.top;if(!Object.keys(L).length)return toast("Спершу додай речі в гардероб");ed.look=L;renderEd()};
+$("edSave").onclick=()=>{const n=$("edName").value.trim()||`Образ ${S.looks.length+1}`;
+  if(ed.i>=0){S.looks[ed.i].n=n;S.looks[ed.i].look={...ed.look}}else S.looks.unshift({n,d:new Date().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}),look:{...ed.look}});
+  save();closeEd();renderAlbum();tab(true);toast(ed.i>=0?"Образ оновлено":"Образ додано в альбом")};
+$("edDel").onclick=()=>{if(ed.i<0)return;S.looks.splice(ed.i,1);save();closeEd();renderAlbum();toast("Образ видалено")};
+$("edX").onclick=closeEd;
+
+/* ---------- tabs ---------- */
+function tab(l){$("tWard").setAttribute("aria-selected",!l);$("tLooks").setAttribute("aria-selected",l);$("ward").hidden=l;$("chips").hidden=l;$("looks").hidden=!l}
+$("tWard").onclick=()=>tab(false);$("tLooks").onclick=()=>tab(true);
+
+/* ---------- upload ---------- */
+let queue=[],img=null,upCat=null,lastCat=null;
+function openUp(cat){queue=[];upCat=cat||null;$("step1").hidden=false;$("step2").hidden=true;$("upOv").classList.add("on");$("drop").focus()}
+const closeUp=()=>{$("upOv").classList.remove("on");if(lastCat){const c=lastCat;lastCat=null;if($("edOv").classList.contains("on"))renderEd();else{tab(false);requestAnimationFrame(()=>goTo(c))}}};
+$("addTop").onclick=()=>openUp(active!=="all"?active:null);$("upCancel").onclick=closeUp;$("upOv").onclick=e=>{if(e.target.id==="upOv")closeUp()};
+document.addEventListener("click",e=>{const b=e.target.closest("#welcome [data-up]");if(b)openUp()});
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}};
+["dragover","dragenter"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("hov")}));
+["dragleave","drop"].forEach(t=>$("drop").addEventListener(t,()=>$("drop").classList.remove("hov")));
+$("drop").addEventListener("drop",e=>{e.preventDefault();take([...e.dataTransfer.files])});
+$("file").onchange=e=>{take([...e.target.files]);e.target.value=""};
+function take(files){queue=files.filter(f=>f.type.startsWith("image/"));if(queue.length)next();else toast("Це не схоже на фото")}
+function fillCats(){const sel=$("nCat");sel.innerHTML=cats().map(c=>`<option value="${esc(c.id)}">${esc(c.n)}</option>`).join("")+'<option value="__new">+ Свій вид…</option>';
+  sel.value=upCat&&(upCat==="__new"||cats().some(c=>c.id===upCat))?upCat:"tee";$("newCat").hidden=sel.value!=="__new"}
+$("nCat").onchange=()=>{$("newCat").hidden=$("nCat").value!=="__new";if(!$("newCat").hidden)$("ncName").focus()};
+function next(){const f=queue.shift();if(!f)return closeUp();
+  $("step1").hidden=true;$("step2").hidden=false;$("queue").textContent=queue.length?`Ще в черзі: ${queue.length}`:"";
+  $("nName").value=f.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").slice(0,40);fillCats();
+  const u=URL.createObjectURL(f);img=new Image();img.onload=()=>{draw();URL.revokeObjectURL(u)};img.onerror=()=>{toast("Не вдалося відкрити фото");next()};img.src=u}
+function draw(){const cv=$("cv"),m=720,r=Math.min(1,m/Math.max(img.width,img.height));
+  const w=Math.round(img.width*r),h=Math.round(img.height*r);cv.width=w;cv.height=h;const x=cv.getContext("2d",{willReadFrequently:true});
+  x.clearRect(0,0,w,h);x.drawImage(img,0,0,w,h);$("tolWrap").hidden=!$("bg").checked;if(!$("bg").checked)return;
+  const d=x.getImageData(0,0,w,h),p=d.data,seen=new Uint8Array(w*h),st=[];let sr=0,sg=0,sb=0,n=0;const smp=i=>{sr+=p[i*4];sg+=p[i*4+1];sb+=p[i*4+2];n++};
+  for(let i=0;i<w;i++){smp(i);smp((h-1)*w+i)}for(let j=0;j<h;j++){smp(j*w);smp(j*w+w-1)}
+  sr/=n;sg/=n;sb/=n;const t=+$("tol").value,t2=t*t*3;const ok=i=>{const a=p[i*4]-sr,b=p[i*4+1]-sg,c=p[i*4+2]-sb;return a*a+b*b+c*c<t2};
+  for(let i=0;i<w;i++)st.push(i,(h-1)*w+i);for(let j=0;j<h;j++)st.push(j*w,j*w+w-1);
+  while(st.length){const i=st.pop();if(seen[i])continue;seen[i]=1;if(!ok(i))continue;p[i*4+3]=0;const X=i%w,Y=(i/w)|0;if(X>0)st.push(i-1);if(X<w-1)st.push(i+1);if(Y>0)st.push(i-w);if(Y<h-1)st.push(i+w)}
+  x.putImageData(d,0,0)}
+$("bg").onchange=draw;$("tol").oninput=draw;$("upSkip").onclick=next;
+function trimmed(){const cv=$("cv"),d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;
+  for(let y=0;y<cv.height;y++)for(let X=0;X<cv.width;X++)if(d[(y*cv.width+X)*4+3]>20){if(X<a)a=X;if(X>c)c=X;if(y<b)b=y;if(y>e)e=y}
+  if(c<=a)return cv.toDataURL("image/webp",.85);const o=document.createElement("canvas");o.width=c-a+1;o.height=e-b+1;o.getContext("2d").drawImage(cv,-a,-b);return o.toDataURL("image/webp",.85)}
+$("upSave").onclick=()=>{let cat=$("nCat").value;
+  if(cat==="__new"){const nm=$("ncName").value.trim();if(!nm){$("ncName").focus();return toast("Назви свій вид")}
+    const ex=cats().find(c=>c.n.toLowerCase()===nm.toLowerCase());if(ex)cat=ex.id;else{cat="c"+Date.now();S.cats.push({id:cat,n:nm,slot:$("ncSlot").value})}$("ncName").value="";upCat=cat}
+  const it={id:"u"+Date.now()+Math.random().toString(36).slice(2,6),n:$("nName").value.trim()||"Без назви",cat,src:trimmed()};S.items.push(it);
+  if($("edOv").classList.contains("on")){const s=catOf(cat).slot;ed.look[s]=it.id;ed.slot=s}
+  lastCat=cat;save();renderChips();renderRack();toast("Повісили на штангу");next()};
+
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("upOv").classList.contains("on"))closeUp();else if($("edOv").classList.contains("on"))closeEd();else closeItem()}
+  if($("itemOv").classList.contains("on")){if(e.key==="ArrowLeft")stepItem(-1);if(e.key==="ArrowRight")stepItem(1)}});
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(renderRack,150)});
+const renderAll=()=>{renderChips();renderRack();renderAlbum()};
+/* sample data hook for presentations: window.vishakLoad({items,cats,looks}) loads without saving */
+window.vishakLoad=d=>{persist=false;S={items:d.items||[],cats:d.cats||[],looks:d.looks||[]};renderAll()};
+window.vishak={tab,goTo,openItem,openEd,openUp,glide};
+(async()=>{db=await idb();for(const key of ["items","cats","looks"]){const v=await kget(key);if(Array.isArray(v))S[key]=v}renderAll()})();
+}
+</script>
+</body>
+</html>
