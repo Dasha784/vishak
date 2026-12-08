@@ -99,22 +99,18 @@ body{display:flex;flex-direction:column;min-height:100dvh}#ward{flex:1;display:f
 .card.new:hover{border-color:var(--ink);color:var(--ink)}
 .card.new .plus{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:30px;margin:0 auto 10px}
 .card.new span{display:block;text-align:center;font-size:15px;font-weight:600}
-.board{position:relative;aspect-ratio:3/4;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,light-dark(#fafaf8,#232323),light-dark(#ecebe6,#171717))}
-.board .s{position:absolute;display:grid;place-items:center}
-.board .s img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.2))}
-.s.top{left:4%;top:3%;width:52%;height:36%;z-index:1}
-.s.outer{right:2%;top:1%;width:58%;height:40%;z-index:2}
-.board.solo .s.top,.board.solo .s.outer{left:18%;right:auto;width:64%;height:40%;top:1%}
-.s.bottom{left:24%;top:40%;width:52%;height:42%;z-index:1}
-.s.shoes{left:22%;bottom:1%;width:42%;height:16%;z-index:2}
-.s.acc{right:3%;bottom:4%;width:26%;height:22%;z-index:3}
-.board:not(.full) .s.bottom,.board:not(.full) .s.shoes{display:none}
-.board.mini:not(.full) .s.top,.board.mini:not(.full) .s.outer{height:72%;top:10%}
-.board.mini.solo:not(.full) .s.top,.board.mini.solo:not(.full) .s.outer{height:80%;top:8%}
-.slot{border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);font-size:12px;width:100%;height:100%}
-.slot.cur,.s.cur img{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
+.board{position:relative;aspect-ratio:3/4;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,light-dark(#fafaf8,#232323),light-dark(#ecebe6,#171717));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,38fr) minmax(0,38fr) minmax(0,24fr);grid-template-areas:"outer top" "bottom bottom" "shoes acc";gap:10px;padding:12px}
+.board .s{position:relative;min-height:0;min-width:0;border-radius:12px}
+.s.outer{grid-area:outer}.s.top{grid-area:top}.s.bottom{grid-area:bottom}.s.shoes{grid-area:shoes}.s.acc{grid-area:acc}
+.board .s img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.2));pointer-events:none}
 .board .s button.x{position:absolute;inset:0;width:100%;height:100%;border-radius:12px}
-.board.mini{pointer-events:none}
+.board .s .rm{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:12px;display:grid;place-items:center;z-index:2}
+.slot{display:grid;place-items:center;width:100%;height:100%;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute);font-size:13px;text-align:center;padding:6px;line-height:1.2}
+.slot:hover{border-color:var(--mute);color:var(--ink)}
+.board .s.cur{outline:2px solid var(--ink);outline-offset:2px}
+.board.mini{aspect-ratio:1;grid-template-areas:none;grid-template-rows:none;grid-auto-rows:minmax(0,1fr);gap:4px;padding:8px;pointer-events:none}
+.board.mini .s{grid-area:auto}.board.mini.n1{grid-template-columns:1fr}.board.mini.n2,.board.mini.n3,.board.mini.n4{grid-template-columns:1fr 1fr}.board.mini.n5{grid-template-columns:repeat(3,1fr)}
+.board.mini.n3 .s:first-child{grid-row:span 2}
 </style>
 <section id="looks" hidden aria-label="Образи">
   <h1>Мої образи</h1><p id="lsub"></p>
@@ -127,9 +123,15 @@ body{display:flex;flex-direction:column;min-height:100dvh}#ward{flex:1;display:f
 .sheet{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:0 30px 60px rgba(0,0,0,.15);transform:translateY(16px);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .ov.on .sheet{transform:none}
 #upOv{z-index:60}
-.big{height:min(40vh,340px);display:grid;place-items:center;position:relative}
-.big img{max-height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(0,0,0,.2))}
-.tag{position:absolute;right:6px;top:0;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:16px 8px 8px;border-radius:4px 4px 8px 8px;writing-mode:vertical-rl;animation:tg 1.6s ease-out both}
+.big{position:relative;height:min(46vh,380px);border-radius:18px;background:radial-gradient(ellipse at 50% 45%,light-dark(#fafaf8,#232323),light-dark(#efeee9,#191919))}
+.big img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:18px 52px;filter:drop-shadow(0 18px 18px rgba(0,0,0,.2))}
+.ic{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px;z-index:2}
+.ic.l{left:8px;top:50%;translate:0 -50%}.ic.r{right:8px;top:50%;translate:0 -50%}.ic.x{left:8px;top:8px;font-size:13px}
+.tin{display:block;width:100%;margin:14px 0 0;border:0;border-bottom:1px solid transparent;background:none;text-align:center;font-size:20px;font-weight:800;font-variation-settings:"wdth" 115;padding:4px}
+.tin:hover,.tin:focus{border-bottom-color:var(--line);outline:none}
+.wide{width:100%;margin-top:16px;height:50px;border-radius:25px}
+.del{display:block;margin:10px auto 0;height:40px;padding:0 14px;color:var(--mute);font-size:13px;border-radius:20px}.del:hover{color:var(--red)}.del.sure{color:#fff;background:var(--red)}
+.tag{position:absolute;right:14px;top:0;z-index:1;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:16px 8px 8px;border-radius:4px 4px 8px 8px;writing-mode:vertical-rl;animation:tg 1.6s ease-out both}
 .tag::before{content:"";position:absolute;top:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--card)}
 @keyframes tg{0%{rotate:14deg}35%{rotate:-6deg}65%{rotate:3deg}100%{rotate:0}}
 .sheet h3{margin:14px 0 2px;font-size:20px;font-weight:800;font-variation-settings:"wdth" 115;text-align:center}
@@ -152,9 +154,9 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:12px}
 .ov.on .edbox{transform:none}
 .edh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .edh h2{margin:0;font-size:18px;font-weight:800;font-variation-settings:"wdth" 112;margin-right:auto}
-.edb{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:18px;overflow:auto}
-.edb .board{width:100%;max-height:100%}
-.stabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.edb{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding:18px;overflow:auto;align-items:start}
+.edb .board{width:100%}
+.stabs{display:flex;gap:6px;flex-wrap:wrap}
 .stabs button{flex:none;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
 .stabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stabs button i{font-style:normal;color:var(--red);margin-left:4px}
@@ -167,15 +169,18 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:12px}
 .pk small{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 .pempty{color:var(--mute);font-size:14px;margin-top:20px}
 .edf{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.occ{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}.occ button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);font-size:13px}.occ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .edf input{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
-@media(max-width:760px){.ov.edov{padding:0}.edbox{height:100dvh;border-radius:0;border:0}.edb{grid-template-columns:1fr;gap:14px}.edb .board{max-width:300px;margin:0 auto}.edf .btn{flex:1}.edf input{flex-basis:100%}}
+@media(max-width:900px){.edb{grid-template-columns:1fr;gap:16px}.edb .board{max-width:340px;margin:0 auto}}
+@media(max-width:760px){.ov.edov{padding:0}.edbox{height:100dvh;border-radius:0;border:0}.edb .board{max-width:280px}.edf .btn{flex:1}.edf input{flex-basis:100%}}
 </style>
 <div class="ov" id="itemOv" role="dialog" aria-modal="true" aria-labelledby="iName">
   <div class="sheet">
-    <div class="big"><img id="iImg" alt=""><span class="tag" id="iTag"></span></div>
-    <h3 id="iName"></h3><p class="sub" id="iCat"></p>
-    <div class="acts"><button class="btn" id="iDel">Видалити</button><button class="btn dark" id="iLook">Створити образ з нею</button></div>
-    <div class="nav2"><button class="btn" id="iPrev" aria-label="Попередня">←</button><button class="btn" id="iClose">Закрити</button><button class="btn" id="iNext" aria-label="Наступна">→</button></div>
+    <div class="big"><img id="iImg" alt=""><span class="tag" id="iTag"></span><button class="ic x" id="iClose" aria-label="Закрити">✕</button><button class="ic l" id="iPrev" aria-label="Попередня річ">←</button><button class="ic r" id="iNext" aria-label="Наступна річ">→</button></div>
+    <input class="tin" id="iName" maxlength="40" aria-label="Назва речі">
+    <label class="f">Вид одягу <select id="iCat"></select></label>
+    <button class="btn dark wide" id="iLook">Створити образ з нею</button>
+    <button class="del" id="iDel">Видалити річ</button>
   </div>
 </div>
 
@@ -183,7 +188,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:12px}
   <div class="edbox">
     <div class="edh"><h2 id="edT">Новий образ</h2><button class="btn" id="edRnd" style="height:38px;font-size:13px">↻ Випадковий</button><button class="btn" id="edX" style="width:44px;padding:0" aria-label="Закрити">✕</button></div>
     <div class="edb"><div id="edBoard"></div><div><div class="stabs" id="stabs"></div><div class="pick" id="pick"></div></div></div>
-    <div class="edf"><input id="edName" placeholder="Назва, напр. «пари в п'ятницю»" maxlength="40"><button class="btn" id="edDel">Видалити</button><button class="btn dark" id="edSave">Зберегти в альбом</button></div>
+    <div class="edf"><div class="occ" id="occ" role="group" aria-label="Привід"></div><input id="edName" placeholder="Назва, напр. «пари в п'ятницю»" maxlength="40"><button class="btn" id="edDel">Видалити</button><button class="btn dark" id="edSave">Зберегти в альбом</button></div>
   </div>
 </div>
 
@@ -279,15 +284,23 @@ addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x;if(
 addEventListener("pointerup",()=>{setTimeout(()=>drag=null,0)});
 
 /* item sheet */
+let dirty=false;
 function openItem(i){cur=i;const x=shown[i],c=catOf(x.cat);
-  $("iImg").src=x.src;$("iImg").alt=x.n;$("iName").textContent=x.n;$("iCat").textContent=`${c.n} · ${SLOTS[c.slot]}`;$("iTag").textContent=c.n;
+  $("iImg").src=x.src;$("iImg").alt=x.n;$("iName").value=x.n;$("iTag").textContent=c.n;
+  $("iCat").innerHTML=cats().map(k=>`<option value="${esc(k.id)}">${esc(k.n)} · ${SLOTS[k.slot].toLowerCase()}</option>`).join("");$("iCat").value=x.cat;
+  const d=$("iDel");d.classList.remove("sure");d.textContent="Видалити річ";
   $("itemOv").classList.add("on");$("iLook").focus({preventScroll:true})}
-const closeItem=()=>{$("itemOv").classList.remove("on");cur=-1};
+const closeItem=()=>{if(!$("itemOv").classList.contains("on"))return;$("itemOv").classList.remove("on");cur=-1;if(dirty){dirty=false;renderChips();renderRack();renderAlbum()}};
+$("iName").oninput=()=>{const x=shown[cur];if(!x)return;x.n=$("iName").value.trim()||"Без назви";dirty=true;save()};
+$("iCat").onchange=()=>{const x=shown[cur];if(!x)return;x.cat=$("iCat").value;const c=catOf(x.cat);$("iTag").textContent=c.n;
+  for(const l of S.looks)for(const s in l.look)if(l.look[s]===x.id&&s!==c.slot)delete l.look[s];
+  save();renderChips();renderRack();cur=shown.findIndex(y=>y.id===x.id);dirty=true;toast(`Перевішено в «${c.n}»`)};
 rack.addEventListener("click",e=>{if(drag&&drag.m)return;const up=e.target.closest("[data-up]");if(up)return openUp(up.dataset.up);const it=e.target.closest(".item");if(it)openItem(+it.dataset.i)});
 rack.addEventListener("keydown",e=>{const it=e.target.closest(".item");if(it&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openItem(+it.dataset.i)}});
 $("iLook").onclick=()=>{const x=shown[cur];closeItem();openEd(-1,{[catOf(x.cat).slot]:x.id})};
-$("iDel").onclick=()=>{const x=shown[cur];S.items=S.items.filter(y=>y.id!==x.id);for(const l of S.looks)for(const s in l.look)if(l.look[s]===x.id)delete l.look[s];
-  save();closeItem();renderAll();toast("Річ знято зі штанги")};
+$("iDel").onclick=()=>{const b=$("iDel");if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Натисни ще раз, щоб видалити";clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove("sure");b.textContent="Видалити річ"},3000);return}
+  const x=shown[cur];S.items=S.items.filter(y=>y.id!==x.id);for(const l of S.looks)for(const s in l.look)if(l.look[s]===x.id)delete l.look[s];
+  save();dirty=false;closeItem();renderAll();toast("Річ знято зі штанги")};
 $("iClose").onclick=closeItem;$("itemOv").onclick=e=>{if(e.target.id==="itemOv")closeItem()};
 const stepItem=d=>{if(cur<0)return;openItem((cur+d+shown.length)%shown.length)};
 $("iPrev").onclick=()=>stepItem(-1);$("iNext").onclick=()=>stepItem(1);
@@ -295,25 +308,29 @@ $("iPrev").onclick=()=>stepItem(-1);$("iNext").onclick=()=>stepItem(1);
 /* ---------- looks album ---------- */
 function boardHTML(L,o={}){
   const ids=Object.fromEntries(Object.entries(L||{}).filter(([,v])=>byId(v)));
-  const solo=!(ids.top&&ids.outer),full=o.edit||ids.bottom||ids.shoes;
-  return `<div class="board${solo?" solo":""}${o.mini?" mini":""}${full?" full":""}">`+Object.keys(SLOTS).map(s=>{
+  if(o.mini){const f=["outer","top","bottom","shoes","acc"].filter(s=>ids[s]);
+    return `<div class="board mini n${Math.max(1,f.length)}">`+(f.length?f.map(s=>{const it=byId(ids[s]);return `<div class="s"><img src="${esc(it.src)}" alt="${esc(it.n)}"></div>`}).join(""):'<div class="s"><span class="slot">Порожньо</span></div>')+"</div>"}
+  return '<div class="board">'+Object.keys(SLOTS).map(s=>{
     const it=ids[s]&&byId(ids[s]),c=o.cur===s?" cur":"";
-    if(it)return `<div class="s ${s}${c}"><img src="${esc(it.src)}" alt="${esc(it.n)}">${o.edit?`<button class="x" data-slot="${s}" aria-label="${SLOTS[s]}: ${esc(it.n)}"></button>`:""}</div>`;
-    if(solo&&((s==="top"&&ids.outer)||(s==="outer"&&ids.top)))return "";
-    return o.edit?`<div class="s ${s}"><button class="slot${c}" data-slot="${s}">+ ${SLOTS[s]}</button></div>`:"";
+    if(it)return `<div class="s ${s}${c}"><img src="${esc(it.src)}" alt=""><button class="x" data-slot="${s}" aria-label="${SLOTS[s]}: ${esc(it.n)}"></button><button class="rm" data-rm="${s}" aria-label="Прибрати ${SLOTS[s].toLowerCase()}">✕</button></div>`;
+    return `<div class="s ${s}${c}"><button class="slot" data-slot="${s}">+ ${SLOTS[s]}</button></div>`;
   }).join("")+"</div>";
 }
 function renderAlbum(){
   $("lc").textContent=S.looks.length||"";
   $("lsub").textContent=S.looks.length?`${S.looks.length} ${plural(S.looks.length,["образ","образи","образів"])} · натисни, щоб відкрити й змінити`:"Тут живуть твої готові образи. Почни з першого.";
   $("album").innerHTML=`<button class="card new" id="newLook"><div><div class="plus">+</div><span>Новий образ</span></div></button>`+
-    S.looks.map((l,i)=>`<button class="card" data-l="${i}">${boardHTML(l.look,{mini:1})}<b>${esc(l.n)}</b><small>${esc(l.d)}</small></button>`).join("");
+    S.looks.map((l,i)=>`<button class="card" data-l="${i}">${boardHTML(l.look,{mini:1})}<b>${esc(l.n)}</b><small>${l.t&&l.t!==l.n?esc(l.t)+" · ":""}${esc(l.d)}</small></button>`).join("");
 }
 $("album").addEventListener("click",e=>{if(e.target.closest("#newLook"))return openEd(-1,{});const c=e.target.closest("[data-l]");if(c)openEd(+c.dataset.l)});
 
 /* ---------- look editor ---------- */
-let ed={i:-1,look:{},slot:"outer"};
-function openEd(i,seed){ed={i,look:i>=0?{...S.looks[i].look}:{...seed},slot:"outer"};
+const OCC=["Щодня","Пари","Побачення","Вечірка","Спорт","Подорож","Робота"];
+let ed={i:-1,look:{},slot:"outer",tag:""};
+const renderOcc=()=>{$("occ").innerHTML=OCC.map(t=>`<button data-o="${t}" aria-pressed="${ed.tag===t}">${t}</button>`).join("")};
+$("occ").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;const t=b.dataset.o;const nm=$("edName");
+  if(!nm.value.trim()||nm.value===ed.tag)nm.value=ed.tag===t?"":t;ed.tag=ed.tag===t?"":t;renderOcc()});
+function openEd(i,seed){ed={i,look:i>=0?{...S.looks[i].look}:{...seed},slot:"outer",tag:i>=0?S.looks[i].t||"":""};renderOcc();
   const first=Object.keys(SLOTS).find(s=>!ed.look[s]&&ofSlot(s).length);ed.slot=seed&&Object.keys(seed)[0]?(first||"top"):(first||"outer");
   $("edT").textContent=i>=0?"Редагування образу":"Новий образ";$("edName").value=i>=0?S.looks[i].n:"";$("edDel").hidden=i<0;
   renderEd();$("edOv").classList.add("on")}
@@ -327,14 +344,14 @@ function renderEd(){
   $("edSave").disabled=!Object.values(ed.look).some(byId);
 }
 $("stabs").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){ed.slot=b.dataset.s;renderEd()}});
-$("edBoard").addEventListener("click",e=>{const b=e.target.closest("[data-slot]");if(b){ed.slot=b.dataset.slot;renderEd()}});
+$("edBoard").addEventListener("click",e=>{const r=e.target.closest("[data-rm]");if(r){delete ed.look[r.dataset.rm];ed.slot=r.dataset.rm;return renderEd()}const b=e.target.closest("[data-slot]");if(b){ed.slot=b.dataset.slot;renderEd()}});
 $("pick").addEventListener("click",e=>{const up=e.target.closest("[data-up]");if(up)return openUp(up.dataset.up);const b=e.target.closest("[data-p]");if(!b)return;
   if(b.dataset.p)ed.look[ed.slot]=b.dataset.p;else delete ed.look[ed.slot];
   const nx=Object.keys(SLOTS).find(s=>!ed.look[s]&&ofSlot(s).length&&s!==ed.slot);if(b.dataset.p&&nx&&!["acc"].includes(ed.slot))ed.slot=nx;renderEd()});
 $("edRnd").onclick=()=>{const L={};for(const s of Object.keys(SLOTS)){const c=ofSlot(s);if(c.length&&(s!=="acc"||Math.random()<.5))L[s]=c[Math.floor(Math.random()*c.length)].id}
   if(L.top&&L.outer&&Math.random()<.35)delete L.top;if(!Object.keys(L).length)return toast("Спершу додай речі в гардероб");ed.look=L;renderEd()};
 $("edSave").onclick=()=>{const n=$("edName").value.trim()||`Образ ${S.looks.length+1}`;
-  if(ed.i>=0){S.looks[ed.i].n=n;S.looks[ed.i].look={...ed.look}}else S.looks.unshift({n,d:new Date().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}),look:{...ed.look}});
+  if(ed.i>=0){S.looks[ed.i].n=n;S.looks[ed.i].t=ed.tag;S.looks[ed.i].look={...ed.look}}else S.looks.unshift({n,t:ed.tag,d:new Date().toLocaleDateString("uk-UA",{day:"numeric",month:"long"}),look:{...ed.look}});
   save();closeEd();renderAlbum();tab(true);toast(ed.i>=0?"Образ оновлено":"Образ додано в альбом")};
 $("edDel").onclick=()=>{if(ed.i<0)return;S.looks.splice(ed.i,1);save();closeEd();renderAlbum();toast("Образ видалено")};
 $("edX").onclick=closeEd;
@@ -370,6 +387,10 @@ function draw(){const cv=$("cv"),m=720,r=Math.min(1,m/Math.max(img.width,img.hei
   sr/=n;sg/=n;sb/=n;const t=+$("tol").value,t2=t*t*3;const ok=i=>{const a=p[i*4]-sr,b=p[i*4+1]-sg,c=p[i*4+2]-sb;return a*a+b*b+c*c<t2};
   for(let i=0;i<w;i++)st.push(i,(h-1)*w+i);for(let j=0;j<h;j++)st.push(j*w,j*w+w-1);
   while(st.length){const i=st.pop();if(seen[i])continue;seen[i]=1;if(!ok(i))continue;p[i*4+3]=0;const X=i%w,Y=(i/w)|0;if(X>0)st.push(i-1);if(X<w-1)st.push(i+1);if(Y>0)st.push(i-w);if(Y<h-1)st.push(i+w)}
+  const N=w*h,lab=new Int32Array(N),sz=[0],q=new Int32Array(N);let id=0;
+  for(let i=0;i<N;i++){if(lab[i]||p[i*4+3]<20)continue;id++;let qh=0,qt=0,c=0;q[qt++]=i;lab[i]=id;
+    while(qh<qt){const v=q[qh++];c++;const X=v%w;for(const u of [X>0?v-1:-1,X<w-1?v+1:-1,v-w,v+w])if(u>=0&&u<N&&!lab[u]&&p[u*4+3]>=20){lab[u]=id;q[qt++]=u}}sz.push(c)}
+  let mx=0;for(const v of sz)if(v>mx)mx=v;for(let i=0;i<N;i++)if(lab[i]&&sz[lab[i]]<mx*.25)p[i*4+3]=0;
   x.putImageData(d,0,0)}
 $("bg").onchange=draw;$("tol").oninput=draw;$("upSkip").onclick=next;
 function trimmed(){const cv=$("cv"),d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;let a=cv.width,b=cv.height,c=0,e=0;
@@ -383,7 +404,7 @@ $("upSave").onclick=()=>{let cat=$("nCat").value;
   lastCat=cat;save();renderChips();renderRack();toast("Повісили на штангу");next()};
 
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("upOv").classList.contains("on"))closeUp();else if($("edOv").classList.contains("on"))closeEd();else closeItem()}
-  if($("itemOv").classList.contains("on")){if(e.key==="ArrowLeft")stepItem(-1);if(e.key==="ArrowRight")stepItem(1)}});
+  if($("itemOv").classList.contains("on")){if(document.activeElement.tagName==="INPUT")return;if(e.key==="ArrowLeft")stepItem(-1);if(e.key==="ArrowRight")stepItem(1)}});
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(renderRack,150)});
 const renderAll=()=>{renderChips();renderRack();renderAlbum()};
 /* sample data hook for presentations: window.vishakLoad({items,cats,looks}) loads without saving */
