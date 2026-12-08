@@ -98,6 +98,7 @@ header{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr a
 @keyframes settle{0%{rotate:calc(var(--dir) * 9deg)}30%{rotate:calc(var(--dir) * -4deg)}55%{rotate:calc(var(--dir) * 2deg)}80%{rotate:calc(var(--dir) * -.7deg)}100%{rotate:0}}
 @keyframes drop{from{opacity:0;transform:translateY(-60px) rotate(8deg)}}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 max(4vw,16px);color:var(--mute);font-size:13px;flex-wrap:wrap}
+.nudge{height:36px;padding:0 14px;border-radius:18px;border:1px dashed var(--line);font-size:13px;color:var(--mute);margin-right:auto}.nudge:hover{color:var(--ink);border-color:var(--mute)}
 .foot .ar{display:flex;gap:6px}.foot .ar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
 .welcome{margin:4px max(4vw,16px) 14px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
 .welcome b{display:block;font-size:17px}.welcome span{color:var(--mute);font-size:14px;display:block;max-width:60ch}
@@ -105,7 +106,7 @@ header{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:1fr a
 <main id="ward">
   <div class="welcome" id="welcome" hidden><div><b>Шафа поки порожня</b><span>Обери одразу 10–20 фото: ІІ сама прибере фон, вгадає вид і колір. Тобі залишиться лише перевірити.</span></div><button class="btn dark" data-up>Додати перші речі</button></div>
   <div class="track" id="track"><div class="rack" id="rack"></div></div>
-  <div class="foot"><span id="sum"></span><div class="ar"><button id="rl" aria-label="Гортати вліво">←</button><button id="rr" aria-label="Гортати вправо">→</button></div></div>
+  <div class="foot"><span id="sum"></span><button class="nudge" id="nudge" hidden></button><div class="ar"><button id="rl" aria-label="Гортати вліво">←</button><button id="rr" aria-label="Гортати вправо">→</button></div></div>
 </main>
 
 <style>
@@ -230,6 +231,13 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:10px}
 .wx,.wx2{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.wx .seg button,.wx2 .seg button{flex:none;padding:0 14px;white-space:nowrap}.wx2{display:none}
 .edb{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px;padding:16px;overflow:auto;align-items:start}
 .edb .board{width:100%}
+.mood{background:var(--soft);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.mood .mh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.mood .mh b{font-size:15px}
+.mood .skip{height:32px;padding:0 10px;border-radius:16px;font-size:13px;color:var(--mute)}.mood .skip:hover{color:var(--ink)}
+.mood .q{font-size:12px;color:var(--mute);margin:8px 0 4px}
+.mood .ops{display:flex;gap:6px;flex-wrap:wrap}.mood .ops button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:13px;white-space:nowrap}
+.mood .ops button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mood.min{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px;font-size:13px;color:var(--mute)}.mood.min button{height:32px;padding:0 12px;border-radius:16px;font-size:13px;color:var(--ink)}
 .why{font-size:12px;color:var(--mute);margin:8px 2px 0;min-height:1.2em}
 .stabs{display:flex;gap:6px;flex-wrap:wrap}
 .stabs button{height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);font-size:13px;white-space:nowrap}
@@ -268,7 +276,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:10px}
 <div class="ov edov" id="edOv" role="dialog" aria-modal="true" aria-labelledby="edT">
   <div class="edbox">
     <div class="edh"><h2 id="edT">Новий образ</h2><div class="wx" id="wx"></div><button class="btn dark" id="edAuto" style="height:38px;font-size:13px">✦ Підібрати</button><button class="btn" id="edX" style="width:44px;height:38px;padding:0" aria-label="Закрити">✕</button></div>
-    <div class="edb"><div><div class="wx2" id="wx2"></div><div id="edBoard"></div><p class="why" id="why"></p></div><div><div class="stabs" id="stabs"></div><div class="pick" id="pick"></div></div></div>
+    <div class="edb"><div><div class="wx2" id="wx2"></div><div class="mood" id="mood"></div><div id="edBoard"></div><p class="why" id="why"></p></div><div><div class="stabs" id="stabs"></div><div class="pick" id="pick"></div></div></div>
     <div class="edf"><div class="occ" id="occ" role="group" aria-label="Привід"></div><input id="edName" placeholder="Назва, напр. «пари в п'ятницю»" maxlength="40"><button class="btn" id="edDel">Видалити</button><button class="btn" id="edWear">Надягти сьогодні</button><button class="btn dark" id="edSave">Зберегти</button></div>
   </div>
 </div>
@@ -300,7 +308,7 @@ label.f{display:block;font-size:13px;color:var(--mute);margin-top:10px}
       <button id="mWipe"><span style="color:var(--red)">Очистити гардероб<small>Видалити всі речі, образи й щоденник</small></span></button>
     </div>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
-    <p class="mhint" id="mInfo"></p>
+    <p class="mhint" id="mStore"></p><p class="mhint" id="mInfo"></p>
   </div>
 </div>
 <input type="file" id="file" accept="image/*" multiple class="vh" tabindex="-1" aria-hidden="true">
@@ -330,7 +338,12 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let db=null;
 const idb=()=>new Promise(r=>{try{const q=indexedDB.open("vishak2",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const kget=key=>new Promise(r=>{if(!db)return r(undefined);try{const q=db.transaction("kv").objectStore("kv").get(key);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(undefined)}});
-const save=()=>{if(!db||!persist)return;try{const s=db.transaction("kv","readwrite").objectStore("kv");for(const key of ["items","cats","looks","log"])s.put(S[key],key)}catch(e){toast("Не вдалося зберегти — зроби резервну копію")}};
+/* Дані живуть в IndexedDB "vishak2" цього сайту. Оновлення коду їх не чіпають: назву бази й ключі НЕ міняти, нові поля додавати через migrate(). */
+let loaded=false,META={backup:"",persisted:false};
+const save=()=>{if(!db||!persist||!loaded)return;try{const tx=db.transaction("kv","readwrite"),s=tx.objectStore("kv");for(const key of ["items","cats","looks","log"])s.put(S[key],key);s.put(META,"meta");
+  tx.onerror=tx.onabort=()=>toast("Не вдалося зберегти — можливо, закінчилось місце. Зроби резервну копію в меню ⋯");
+  if(S.items.length&&!META.persisted)askPersist()}catch(e){toast("Не вдалося зберегти — зроби резервну копію в меню ⋯")}};
+async function askPersist(){try{if(navigator.storage&&navigator.storage.persist){META.persisted=await navigator.storage.persisted()||await navigator.storage.persist()}}catch(e){}}
 const cats=()=>[...BASE,...S.cats];
 const catOf=id=>cats().find(c=>c.id===id)||BASE[0];
 const byId=id=>S.items.find(x=>x.id===id);
@@ -476,7 +489,7 @@ function openEd(i,seed,opt={}){ed={i,look:i>=0?{...S.looks[i].look}:{...seed},sl
   const first=Object.keys(SLOTS).find(s=>!ed.look[s]&&ofSlot(s).length);ed.slot=first||Object.keys(ed.look)[0]||"outer";
   $("edT").textContent=i>=0?"Редагування образу":"Новий образ";$("edName").value=i>=0?S.looks[i].n:"";$("edDel").hidden=i<0;$("why").textContent="";
   $("edWear").textContent=ed.day===today()?"Надягти сьогодні":"Надягти "+new Date(ed.day+"T12:00").toLocaleDateString("uk-UA",{day:"numeric",month:"short"});
-  renderWx();getWeather();if(opt.auto)autoPick();renderEd();$("edOv").classList.add("on")}
+  renderWx();getWeather();MOOD.open=false;renderMood();if(opt.auto)autoPick();renderEd();$("edOv").classList.add("on")}
 const closeEd=()=>$("edOv").classList.remove("on");
 function renderEd(){
   $("edBoard").innerHTML=boardHTML(ed.look,{edit:1,cur:ed.slot,locks:ed.locks});
@@ -498,27 +511,49 @@ const hueOf=n=>{const h=hexOf(n),r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.sl
 function colourScore(items){const acc=items.filter(x=>x.col&&!NEUT.has(x.col)&&!(x.col==="Синій"&&catOf(x.cat).slot==="bottom"));const fam=[...new Set(acc.map(x=>x.col))];
   if(!fam.length)return[1,"спокійна нейтральна гама"];if(fam.length===1)return[2.2,`акцент — ${fam[0].toLowerCase()}`];
   if(fam.length===2){const d=Math.abs(hueOf(fam[0])-hueOf(fam[1])),dd=Math.min(d,360-d);if(dd<45)return[1.2,"сусідні відтінки"];if(dd>150)return[.6,"контраст кольорів"]}return[-2,""]}
+/* check-in: three optional one-tap questions, remembered for today only */
+const MQ=[{k:"vibe",q:"Який сьогодні вайб?",o:{cozy:"Тихо й затишно",usual:"Як завжди",bold:"Хочу, щоб помітили"}},
+  {k:"feel",q:"Як тобі з температурою?",o:{cold:"Мерзну",ok:"Нормально",hot:"Жарко"}},
+  {k:"energy",q:"Скільки сил на збори?",o:{low:"Мінімум зусиль",mid:"Звичайно",high:"Готова до всього"}}];
+let MOOD={d:"",a:{},skip:false,open:false};
+try{const m=JSON.parse(localStorage.getItem("vishak-mood")||"null");if(m&&m.d===today())MOOD=m}catch(e){}
+const keepMood=()=>{MOOD.d=today();try{localStorage.setItem("vishak-mood",JSON.stringify(MOOD))}catch(e){}};
+function renderMood(){const el=$("mood"),n=Object.keys(MOOD.a).length;
+  if(!MOOD.open&&(MOOD.skip||n===MQ.length)){el.className="mood min";el.innerHTML=n?`<span>${MQ.filter(q=>MOOD.a[q.k]).map(q=>q.o[MOOD.a[q.k]].toLowerCase()).join(" · ")}</span><button data-mopen>Змінити</button>`:`<span>Підбираю без опитування</span><button data-mopen>Як ти сьогодні?</button>`;return}
+  el.className="mood";el.innerHTML=`<div class="mh"><b>Як ти сьогодні?</b><button class="skip" data-mskip>${n?"Готово":"Пропустити"}</button></div>`+MQ.map(q=>`<p class="q">${q.q}</p><div class="ops">${Object.entries(q.o).map(([v,t])=>`<button data-mk="${q.k}" data-mv="${v}" aria-pressed="${MOOD.a[q.k]===v}">${t}</button>`).join("")}</div>`).join("")}
+$("mood").onclick=e=>{const o=e.target.closest("[data-mk]");
+  if(o){const k2=o.dataset.mk,v=o.dataset.mv;if(MOOD.a[k2]===v)delete MOOD.a[k2];else MOOD.a[k2]=v;MOOD.skip=false;
+    if(Object.keys(MOOD.a).length===MQ.length){MOOD.open=false;keepMood();renderMood();if(Object.values(ed.look).filter(byId).length<2||!Object.values(ed.locks).some(Boolean)){autoPick();renderEd()}return}keepMood();return renderMood()}
+  if(e.target.closest("[data-mskip]")){MOOD.open=false;if(!Object.keys(MOOD.a).length)MOOD.skip=true;keepMood();renderMood();if(Object.keys(MOOD.a).length){autoPick();renderEd()}return}
+  if(e.target.closest("[data-mopen]")){MOOD.open=true;renderMood()}};
 function autoPick(){
-  const b=band(),why=[];const wscore={hot:{light:1.5,mid:.4,warm:-2},mild:{light:.2,mid:1,warm:.3},cold:{light:-1.2,mid:.4,warm:1.6}}[b];
+  const A=MOOD.a,shift={cold:-1,hot:1}[A.feel]||0,order=["cold","mild","hot"];
+  const b=order[Math.max(0,Math.min(2,order.indexOf(band())+shift))],why=[];const wscore={hot:{light:1.5,mid:.4,warm:-2},mild:{light:.2,mid:1,warm:.3},cold:{light:-1.2,mid:.4,warm:1.6}}[b];
   let best=null,bs=-1e9;const prev=JSON.stringify(ed.look);
   for(let t=0;t<120;t++){const c={};
     for(const s of Object.keys(SLOTS)){
       if(ed.locks[s]&&ed.look[s]){c[s]=ed.look[s];continue}
       const p=ofSlot(s);if(!p.length)continue;
       if(s==="outer"&&(b==="hot"||(b==="mild"&&Math.random()<.4)))continue;
-      if(s==="acc"&&Math.random()<.55)continue;
+      if(s==="acc"&&Math.random()<(A.energy==="low"?.9:A.energy==="high"||A.vibe==="bold"?.25:.55))continue;
+      if(s==="outer"&&A.vibe==="cozy"&&b!=="hot"&&Math.random()<.15)continue;
       c[s]=p[Math.floor(Math.random()*p.length)].id}
     const its=Object.values(c).map(byId).filter(Boolean);if(!its.length)continue;
     let sc=colourScore(its)[0]+Math.random()*1.1;
     for(const x of its){sc+=wscore[x.warm||"mid"]||0;const w=WM[x.id];sc+=w?Math.min(daysAgo(w.last),21)/21*1.6:2}
     if(b==="cold"&&!c.outer&&ofSlot("outer").length)sc-=3;
+    const accents=its.filter(x=>!NEUT.has(x.col)&&x.col!=="Синій").length;
+    if(A.vibe==="cozy"){sc+=its.filter(x=>["Чорний","Сірий","Бежевий","Коричневий","Синій"].includes(x.col)).length*.5-accents*.7;if(c.outer)sc+=.8}
+    if(A.vibe==="bold"){sc+=accents?1.6:-1.2;if(c.acc)sc+=.6}
+    if(A.energy==="low")sc-=Math.max(0,its.length-3)*.8+(c.outer&&byId(c.outer).warm==="warm"?-.6:0);
     if(JSON.stringify(c)===prev)sc-=6;
     if(sc>bs){bs=sc;best=c}}
   if(!best){toast("Спершу додай речі в гардероб");return}
   ed.look=best;const its=Object.values(best).map(byId);
-  why.push(BANDS[b]+(WX.t!=null&&!WX.mode?` (${Math.round(WX.t)}°)`:""));const cs=colourScore(its)[1];if(cs)why.push(cs);
+  why.push(BANDS[b]+(WX.t!=null&&!WX.mode?` (${Math.round(WX.t)}°)`:"")+(shift?(shift<0?", а ти мерзнеш":", а тобі жарко"):""));
+  if(A.vibe)why.push({cozy:"м'які спокійні кольори",usual:"",bold:"є на що подивитись"}[A.vibe]);if(A.energy==="low")why.push("мінімум шарів");const cs=colourScore(its)[1];if(cs&&!(A.vibe==="cozy"&&!colourScore(its.filter(x=>x)).toString().includes("акцент")))why.push(cs);
   const fresh=its.filter(x=>!WM[x.id]).length;if(fresh)why.push(`${fresh} ${plural(fresh,["річ","речі","речей"])} ще не вигулювала`);
-  $("why").textContent="Чому так: "+why.join(" · ")+". Закріпи замком те, що подобається, і тисни ще раз.";
+  $("why").textContent="Чому так: "+why.filter(Boolean).join(" · ")+". Закріпи замком те, що подобається, і тисни ще раз.";
 }
 $("edAuto").onclick=()=>{autoPick();renderEd()};
 function saveLook(){const n=$("edName").value.trim()||ed.tag||`Образ ${S.looks.length+1}`;
@@ -675,12 +710,21 @@ $("uSave").onclick=()=>{const ok=up.filter(u=>u.st==="ok");if(!ok.length)return;
   toast(`Повісили ${ok.length} ${plural(ok.length,["річ","речі","речей"])}`)};
 
 /* ---------- menu ---------- */
-$("menuBtn").onclick=()=>{$("mInfo").textContent="";$("menuOv").classList.add("on")};
+$("menuBtn").onclick=async()=>{$("mInfo").textContent="";$("menuOv").classList.add("on");let t=`Усе зберігається на цьому пристрої: ${S.items.length} ${plural(S.items.length,["річ","речі","речей"])}, ${S.looks.length} ${plural(S.looks.length,["образ","образи","образів"])}. Оновлення застосунку дані не стирають.`;
+  try{const est=navigator.storage&&navigator.storage.estimate&&await navigator.storage.estimate();if(est&&est.usage)t+=` Зайнято ${(est.usage/1048576).toFixed(1)} МБ.`}catch(e){}
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  t+=META.persisted||standalone?" Захищено від автоочищення ✓":" Порада: встанови vishak на екран «Додому» — тоді Safari точно не очистить дані, навіть якщо довго не заходити.";
+  t+=META.backup?` Остання копія: ${daysAgo(META.backup)===0?"сьогодні":daysAgo(META.backup)+" дн. тому"}.`:" Резервної копії ще не було.";$("mStore").textContent=t};
 $("mClose").onclick=()=>$("menuOv").classList.remove("on");$("menuOv").onclick=e=>{if(e.target.id==="menuOv")$("menuOv").classList.remove("on")};
-$("mExport").onclick=()=>{try{const b=new Blob([JSON.stringify({app:"vishak",v:3,date:today(),...S})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`vishak-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$("mInfo").textContent="Файл збережено в «Завантаження». Поклади його в iCloud або Google Drive."}catch(e){$("mInfo").textContent="Тут браузер не дозволяє завантаження — відкрий vishak у Safari чи Chrome."}};
+async function exportBackup(){const name=`vishak-backup-${today()}.json`,blob=new Blob([JSON.stringify({app:"vishak",v:3,date:today(),...S})],{type:"application/json"});
+  const done=()=>{META.backup=today();save();backupNudge()};
+  try{const f=new File([blob],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"vishak — копія гардероба"});done();toast("Копію збережено");return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);done();$("mInfo").textContent="Файл у «Завантаженнях». Поклади його в iCloud або Google Drive.";toast("Копію збережено")}
+  catch(e){$("mInfo").textContent="Тут браузер не дозволяє зберегти файл — відкрий vishak у Safari чи Chrome."}}
+$("mExport").onclick=exportBackup;
 $("mImport").onclick=()=>$("impFile").click();
 $("impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=="vishak"||!Array.isArray(j.items))throw 0;
-  S={items:j.items,cats:j.cats||[],looks:j.looks||[],log:j.log||[]};persist=true;save();renderAll();$("menuOv").classList.remove("on");toast(`Відновлено: ${S.items.length} речей, ${S.looks.length} образів`)}catch(err){$("mInfo").textContent="Це не схоже на копію vishak."}};
+  S={items:j.items,cats:j.cats||[],looks:j.looks||[],log:j.log||[]};persist=true;loaded=true;save();renderAll();$("menuOv").classList.remove("on");toast(`Відновлено: ${S.items.length} речей, ${S.looks.length} образів`)}catch(err){$("mInfo").textContent="Це не схоже на копію vishak."}};
 let deferredInstall=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("mInstallHint").textContent="Натисни, щоб встановити"});
 $("mInstall").onclick=()=>{if(deferredInstall){deferredInstall.prompt();deferredInstall=null}else $("mInfo").textContent="iPhone/iPad: у Safari натисни «Поділитися» → «На початковий екран». Android: меню Chrome → «Додати на головний екран»."};
 $("mWipe").onclick=()=>{const b=$("mWipe"),sm=b.querySelector("small");if(!b.dataset.sure){b.dataset.sure=1;sm.textContent="Натисни ще раз — це не можна скасувати";setTimeout(()=>{delete b.dataset.sure;sm.textContent="Видалити всі речі, образи й щоденник"},3500);return}
@@ -692,9 +736,12 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("menuOv").clas
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$("ward").hidden)renderRack()},150)});
 function migrate(){for(const l of S.looks)if(!l.id)l.id=uid("l");for(const x of S.items){if(!x.col)x.col="Чорний";if(!x.warm)x.warm=catOf(x.cat).slot==="outer"?"warm":"mid"}if(!Array.isArray(S.log))S.log=[]}
 const renderAll=()=>{migrate();WM=wearMap();renderChips();renderRack();renderAlbum();if(!$("diary").hidden)renderDiary()};
+function backupNudge(){const n=S.items.length,b=META.backup;const show=persist&&n>=5&&(!b||daysAgo(b)>=14);const el=$("nudge");el.hidden=!show;if(show)el.textContent=b?`Остання копія ${daysAgo(b)} дн. тому · оновити`:"Збережи копію гардероба — 1 натискання"}
+$("nudge").onclick=()=>exportBackup();
 window.vishakLoad=d=>{persist=false;S={items:d.items||[],cats:d.cats||[],looks:d.looks||[],log:d.log||[]};renderAll()};
 window.vishak={tab,goTo,openItem,openEd,openUp,glide,autoPick,renderDiary};
-(async()=>{db=await idb();for(const key of ["items","cats","looks","log"]){const v=await kget(key);if(Array.isArray(v))S[key]=v}renderAll()})();
+(async()=>{db=await idb();for(const key of ["items","cats","looks","log"]){const v=await kget(key);if(Array.isArray(v))S[key]=v}const m=await kget("meta");if(m&&typeof m==="object")META={...META,...m};
+  loaded=true;if(S.items.length)askPersist();renderAll();backupNudge()})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 }
 </script>
